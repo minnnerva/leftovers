@@ -1,0 +1,21 @@
+{
+  // Cloudflare Worker config for the West Cambridge Leftover Food board.
+  // No extra setup needed: posts are stored in a Durable Object (free plan),
+  // which Cloudflare creates automatically on first deploy.
+  "name": "westcam-leftover-food",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BOARD", "class_name": "FoodBoard" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["FoodBoard"] }
+  ],
+  "observability": { "enabled": true }
+}
