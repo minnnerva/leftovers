@@ -29,6 +29,13 @@ export const BUILDINGS = [
   "Other (say where in the details)",
 ];
 
+const FOODS = [
+  "🥪 Sandwiches & wraps", "🍕 Pizza", "🍲 Hot food", "🥗 Salad", "🍣 Sushi",
+  "🥐 Pastries", "🍰 Cake & sweets", "🍪 Biscuits & snacks", "🍎 Fruit",
+  "🧀 Cheese & crackers", "🥤 Drinks", "➕ Other",
+];
+const AMOUNTS = ["A little (1–5 people)", "Some (5–15 people)", "Lots (15+ people)"];
+const DURATIONS = [30, 60, 120, 180, 360];
 const DIETARY = ["Vegetarian", "Vegan", "Gluten-free", "Halal", "Contains nuts"];
 const MAX_POSTS_PER_HOUR = 8;
 const MAX_HOURS = 6;
@@ -88,7 +95,7 @@ export class FoodBoard extends DurableObject {
       const posts = (await this.loadPosts())
         .filter((p) => !p.goneAt && p.until > now)
         .sort((a, b) => b.createdAt - a.createdAt);
-      return json({ posts, buildings: BUILDINGS, dietary: DIETARY, now });
+      return json({ posts, buildings: BUILDINGS, foods: FOODS, amounts: AMOUNTS, durations: DURATIONS, dietary: DIETARY, now });
     }
 
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -102,24 +109,24 @@ export class FoodBoard extends DurableObject {
 
       const building = clean(body.building, 80);
       const where = clean(body.where, 80);
-      const food = clean(body.food, 200);
-      const notes = clean(body.notes, 200);
-      const minutes = Math.round(Number(body.minutes));
-      const dietary = Array.isArray(body.dietary)
-        ? body.dietary.filter((d) => DIETARY.includes(d))
-        : [];
+      const pick = (arr, allowed) =>
+        Array.isArray(arr) ? [...new Set(arr)].filter((x) => allowed.includes(x)) : [];
+      const foods = pick(body.foods, FOODS);
+      const other = foods.includes("➕ Other") ? clean(body.other, 60) : "";
+      const amount = AMOUNTS.includes(body.amount) ? body.amount : "";
+      const minutes = DURATIONS.includes(Number(body.minutes)) ? Number(body.minutes) : 60;
+      const dietary = pick(body.dietary, DIETARY);
 
+      // Only the building and the room/area are required; everything else is optional.
       if (!BUILDINGS.includes(building)) return json({ error: "Please choose a building." }, 400);
-      if (food.length < 3) return json({ error: "Please say what food there is." }, 400);
-      if (!(minutes >= 10 && minutes <= MAX_HOURS * 60))
-        return json({ error: "Please choose how long it'll be there." }, 400);
+      if (where.length < 2) return json({ error: "Please say where in the building (room or area)." }, 400);
       if (await this.rateLimited(request))
         return json({ error: "You've posted a lot in the last hour — please try again later." }, 429);
 
       const now = Date.now();
       const post = {
         id: crypto.randomUUID().slice(0, 8),
-        building, where, food, notes, dietary,
+        building, where, foods, other, amount, dietary,
         createdAt: now,
         until: now + minutes * 60e3,
         stillAt: null,
