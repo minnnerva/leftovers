@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>West Cambridge Leftover Food</title>
+<meta name="description" content="Spotted leftover food after a seminar or event on the West Cambridge site? Post it here so it gets eaten, not binned.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥪</text></svg>">
+<style>
+  :root {
+    --bg: #f6f4ee; --card: #ffffff; --ink: #1f2a22; --muted: #5d6b61;
+    --green: #2f7a4f; --green-dark: #235e3c; --green-soft: #e3f0e7;
+    --amber: #b45f06; --line: #e2ded3; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { padding: 18px 0 8px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .tagline { color: var(--muted); margin: 0; }
+  .btn {
+    appearance: none; border: 0; border-radius: 999px; cursor: pointer;
+    font: inherit; font-weight: 600; padding: 12px 20px;
+    background: var(--green); color: #fff;
+  }
+  .btn:hover { background: var(--green-dark); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+  .btn.ghost:hover { background: var(--green-soft); }
+  .btn.small { padding: 7px 14px; font-size: .9rem; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 18px 0 14px; }
+  .bar .spacer { flex: 1; }
+  select, input, textarea {
+    font: inherit; color: inherit; width: 100%;
+    padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+  .bar select { width: auto; max-width: 100%; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; margin-bottom: 12px;
+  }
+  .post h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .where { color: var(--muted); margin: 0 0 8px; }
+  .where strong { color: var(--ink); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; color: var(--muted); margin: 8px 0 12px; }
+  .time-left { color: var(--green-dark); font-weight: 600; }
+  .time-left.soon { color: var(--amber); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .tag { background: var(--green-soft); color: var(--green-dark); border-radius: 999px; padding: 2px 10px; font-size: .82rem; font-weight: 600; }
+  .tag.warn { background: #fdecd8; color: var(--amber); }
+  .notes { margin: 6px 0 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .empty { text-align: center; padding: 36px 18px; color: var(--muted); }
+  .empty .big { font-size: 2.4rem; }
+
+  form.card { border: 2px solid var(--green); }
+  form h2 { margin: 0 0 12px; font-size: 1.2rem; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .88rem; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .checks label {
+    display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500;
+    border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; background: #fff;
+  }
+  .checks input { width: auto; margin: 0; }
+  .form-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .error { color: #a3271b; font-weight: 600; margin: 10px 0 0; }
+  .hp { position: absolute; left: -9999px; }
+
+  .info { font-size: .9rem; color: var(--muted); margin-top: 28px; }
+  .info h3 { color: var(--ink); font-size: 1rem; margin: 18px 0 4px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🥪 West Cambridge Leftover Food</h1>
+    <p class="tagline">Food left over after a seminar or event? Post it here so it gets eaten, not binned.</p>
+  </header>
+
+  <div class="bar">
+    <button class="btn" id="openForm">+ Post leftover food</button>
+    <span class="spacer"></span>
+    <select id="filter" aria-label="Filter by building">
+      <option value="">All buildings</option>
+    </select>
+  </div>
+
+  <form class="card" id="form" hidden novalidate>
+    <h2>Post leftover food</h2>
+
+    <label for="building">Building</label>
+    <select id="building" required>
+      <option value="">Choose a building…</option>
+    </select>
+
+    <label for="where">Where exactly? <span class="hint">e.g. "Ground floor foyer", "Seminar room 2"</span></label>
+    <input id="where" maxlength="80" placeholder="Room, floor or area">
+
+    <label for="food">What's there?</label>
+    <input id="food" maxlength="200" placeholder="e.g. Sandwich platters and fruit, about 15 portions" required>
+
+    <label>Dietary info <span class="hint">(tick any you're sure of)</span></label>
+    <div class="checks" id="dietary"></div>
+
+    <label for="minutes">Available for about</label>
+    <select id="minutes">
+      <option value="30">30 minutes</option>
+      <option value="60" selected>1 hour</option>
+      <option value="120">2 hours</option>
+      <option value="180">3 hours</option>
+      <option value="360">Rest of the day (6 hours)</option>
+    </select>
+
+    <label for="notes">Anything else? <span class="hint">(optional)</span></label>
+    <input id="notes" maxlength="200" placeholder="e.g. Bring a container, plates provided">
+
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <p class="error" id="formError" hidden></p>
+    <div class="form-actions">
+      <button class="btn" type="submit" id="submitBtn">Post it</button>
+      <button class="btn ghost" type="button" id="cancelForm">Cancel</button>
+    </div>
+  </form>
+
+  <main id="list" aria-live="polite"></main>
+
+  <section class="info">
+    <h3>How it works</h3>
+    <p>Anyone on the West Cambridge site can post leftover food. Posts disappear automatically when their time runs out, or when someone taps <strong>"All gone"</strong>. No sign-up needed.</p>
+    <h3>Please be kind</h3>
+    <p>Only post food that's genuinely free to take, and check with the event organiser if unsure. Dietary info is a best guess. If you have an allergy, check the food yourself before eating.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let posts = [], buildings = [], dietary = [], clockOffset = 0, setupDone = false;
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2500);
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  const now = () => Date.now() + clockOffset;
+
+  function ago(t) {
+    const m = Math.round((now() - t) / 60000);
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    const h = Math.floor(m / 60);
+    return h + (h === 1 ? " hour ago" : " hours ago");
+  }
+
+  function left(until) {
+    const m = Math.max(0, Math.round((until - now()) / 60000));
+    if (m < 60) return m + " min left";
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + "h" + (r ? " " + r + "m" : "") + " left";
+  }
+
+  function setup() {
+    if (setupDone) return; setupDone = true;
+    for (const b of buildings) {
+      $("filter").append(new Option(b, b));
+      $("building").append(new Option(b, b));
+    }
+    for (const d of dietary) {
+      const lab = el("label");
+      const cb = el("input"); cb.type = "checkbox"; cb.value = d;
+      lab.append(cb, document.createTextNode(d));
+      $("dietary").append(lab);
+    }
+    const saved = localGet("filter");
+    if (saved && buildings.includes(saved)) $("filter").value = saved;
+  }
+
+  function localGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+  function localSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+  function render() {
+    const list = $("list");
+    list.replaceChildren();
+    const f = $("filter").value;
+    const shown = posts.filter((p) => p.until > now() && (!f || p.building === f));
+
+    if (!shown.length) {
+      const e = el("div", "card empty");
+      e.append(el("div", "big", "🍽️"));
+      e.append(el("p", null, f ? "No leftover food in this building right now." : "No leftover food posted right now."));
+      e.append(el("p", null, "Spotted some? Post it so it doesn't go to waste."));
+      list.append(e);
+      return;
+    }
+
+    for (const p of shown) {
+      const c = el("article", "card post");
+      c.append(el("h2", null, p.food));
+
+      const w = el("p", "where");
+      const b = el("strong", null, p.building);
+      w.append(b);
+      if (p.where) w.append(document.createTextNode(" · " + p.where));
+      c.append(w);
+
+      if (p.dietary && p.dietary.length) {
+        const tags = el("div", "tags");
+        for (const d of p.dietary) tags.append(el("span", d === "Contains nuts" ? "tag warn" : "tag", d));
+        c.append(tags);
+      }
+      if (p.notes) c.append(el("p", "notes", p.notes));
+
+      const meta = el("div", "meta");
+      const mins = (p.until - now()) / 60000;
+      meta.append(el("span", "time-left" + (mins < 20 ? " soon" : ""), "⏱ " + left(p.until)));
+      meta.append(el("span", null, "Posted " + ago(p.createdAt)));
+      if (p.stillAt) meta.append(el("span", null, "✔ Confirmed still there " + ago(p.stillAt)));
+      c.append(meta);
+
+      const a = el("div", "actions");
+      const still = el("button", "btn ghost small", "👍 Still there");
+      still.onclick = () => act(p.id, "still", still);
+      const gone = el("button", "btn ghost small", "🚫 All gone");
+      gone.onclick = () => act(p.id, "gone", gone);
+      const share = el("button", "btn ghost small", "Share");
+      share.onclick = () => sharePost(p);
+      a.append(still, gone, share);
+      c.append(a);
+
+      list.append(c);
+    }
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("/api/posts", { cache: "no-store" });
+      const d = await r.json();
+      posts = d.posts; buildings = d.buildings; dietary = d.dietary;
+      clockOffset = d.now - Date.now();
+      setup(); render();
+    } catch {
+      if (!posts.length) $("list").replaceChildren(el("div", "card empty", "Couldn't load posts. Check your connection and refresh."));
+    }
+  }
+
+  async function act(id, action, btn) {
+    btn.disabled = true;
+    try {
+      const r = await fetch(`/api/posts/${id}/${action}`, { method: "POST" });
+      if (!r.ok) throw 0;
+      toast(action === "gone" ? "Thanks — marked as all gone" : "Thanks for confirming!");
+      await load();
+    } catch {
+      toast("Something went wrong — try again");
+      btn.disabled = false;
+    }
+  }
+
+  async function sharePost(p) {
+    const text = `Free leftover food: ${p.food} at ${p.building}${p.where ? " (" + p.where + ")" : ""}, ${left(p.until)}.`;
+    const url = location.origin + "/";
+    if (navigator.share) {
+      try { await navigator.share({ text, url }); } catch {}
+    } else {
+      try { await navigator.clipboard.writeText(text + " " + url); toast("Copied — paste it into a group chat"); }
+      catch { toast("Couldn't copy"); }
+    }
+  }
+
+  function openForm(show) {
+    $("form").hidden = !show;
+    $("openForm").hidden = show;
+    $("formError").hidden = true;
+    if (show) { $("building").value = $("filter").value || localGet("lastBuilding") || ""; $("food").focus(); }
+  }
+
+  $("openForm").onclick = () => openForm(true);
+  $("cancelForm").onclick = () => openForm(false);
+  $("filter").onchange = () => { localSet("filter", $("filter").value); render(); };
+
+  $("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $("formError");
+    const body = {
+      building: $("building").value,
+      where: $("where").value,
+      food: $("food").value,
+      notes: $("notes").value,
+      minutes: Number($("minutes").value),
+      dietary: [...$("dietary").querySelectorAll("input:checked")].map((c) => c.value),
+      website: $("website").value,
+    };
+    if (!body.building) { err.textContent = "Please choose a building."; err.hidden = false; return; }
+    if (body.food.trim().length < 3) { err.textContent = "Please say what food there is."; err.hidden = false; return; }
+
+    $("submitBtn").disabled = true;
+    try {
+      const r = await fetch("/api/posts", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Couldn't post — try again.");
+      localSet("lastBuilding", body.building);
+      $("form").reset();
+      openForm(false);
+      toast("Posted — thank you! 🌱");
+      await load();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (ex) {
+      err.textContent = ex.message; err.hidden = false;
+    } finally {
+      $("submitBtn").disabled = false;
+    }
+  };
+
+  load();
+  setInterval(load, 30000);
+  setInterval(render, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>
